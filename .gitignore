@@ -1,0 +1,24 @@
+# Secrets & environment
+.env
+.env.*
+!.env.example
+
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+.venv/
+venv/
+
+# Generated / large media & audio test fixtures
+*.mp4
+*.wav
+stt_bench/test_audio/
+stt_bench/test_audio_8k/
+stt_bench/rani_streaming_meta/
+
+# IDE / OS
+.vscode/
+.idea/
+Thumbs.db
+.DS_Store

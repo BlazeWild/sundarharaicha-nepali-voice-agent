@@ -1,0 +1,847 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>सुन्दरहरैंचा नगरपालिका — सेवा सहायक</title>
+  <style>
+    :root {
+      --bg: #212121;
+      --surface: #2f2f2f;
+      --surface-2: #171717;
+      --border: #3f3f3f;
+      --text: #ececec;
+      --muted: #9b9b9b;
+      --accent: #10a37f;
+      --voice: #3b82f6;
+      --danger: #ef4444;
+      --warn: #f59e0b;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans Devanagari", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    /* TOP VOICE STAGE */
+    .voice-stage {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 20px;
+      background: var(--surface-2);
+      border-bottom: 1px solid #2e2e2e;
+      gap: 16px;
+      flex-shrink: 0;
+    }
+    .stage-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 210px;
+    }
+    .llm-select {
+      background: #242424;
+      color: var(--text);
+      border: 1px solid #3c3c3c;
+      border-radius: 10px;
+      padding: 6px 10px;
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      outline: none;
+    }
+    .llm-select:hover, .llm-select:focus { border-color: #5a5a5a; }
+    .brand-title {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text);
+    }
+    .brand-sub {
+      font-size: 11px;
+      color: var(--muted);
+    }
+    .stage-center {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+    }
+    .orb-row {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+    .orb {
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 35%, #5b6472, #2c313a);
+      border: 2px solid #444;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 18px;
+      cursor: pointer;
+      transition: transform 120ms ease, box-shadow 200ms ease, background 200ms ease;
+    }
+    .orb:hover { transform: scale(1.05); }
+    .orb.listening {
+      background: radial-gradient(circle at 35% 35%, #60a5fa, #1d4ed8);
+      border-color: #93c5fd;
+      box-shadow: 0 0 22px rgba(59, 130, 246, 0.55);
+    }
+    .orb.speaking {
+      background: radial-gradient(circle at 35% 35%, #4ade80, #15803d);
+      border-color: #86efac;
+      box-shadow: 0 0 26px rgba(34, 197, 94, 0.7);
+      animation: pulse 1.1s infinite ease-in-out;
+    }
+    .orb.thinking {
+      background: radial-gradient(circle at 35% 35%, #fbbf24, #b45309);
+      border-color: #fcd34d;
+      box-shadow: 0 0 18px rgba(245, 158, 11, 0.45);
+    }
+    @keyframes pulse {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.09); }
+    }
+    .stage-status {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+    .status-main {
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--text);
+    }
+    .vad-track {
+      width: 120px;
+      height: 5px;
+      background: #2b2b2b;
+      border-radius: 999px;
+      position: relative;
+      overflow: hidden;
+    }
+    .vad-fill {
+      height: 100%;
+      width: 0%;
+      background: #6b7280;
+      transition: width 70ms linear, background 120ms;
+    }
+    .vad-fill.voice { background: #22c55e; }
+    .vad-thr {
+      position: absolute;
+      top: 0; bottom: 0;
+      width: 2px;
+      background: var(--warn);
+      left: 58%;
+    }
+    .stage-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 170px;
+      justify-content: flex-end;
+    }
+    .icon-btn {
+      background: transparent;
+      border: 1px solid #383838;
+      color: var(--text);
+      border-radius: 8px;
+      padding: 6px 10px;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    .icon-btn:hover { background: var(--surface); }
+
+    /* COLLAPSIBLE SETTINGS PANEL */
+    .settings-drawer {
+      display: none;
+      background: #1c1c1c;
+      border-bottom: 1px solid #333;
+      padding: 10px 20px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .settings-drawer.open { display: block; }
+    .settings-inner {
+      max-width: 780px;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px 18px;
+      align-items: center;
+    }
+    .settings-inner label { display: flex; align-items: center; gap: 6px; cursor: pointer; }
+    .settings-inner select {
+      background: #2a2a2a; color: var(--text); border: 1px solid #444;
+      border-radius: 6px; padding: 3px 7px; font-size: 12px;
+    }
+    .settings-inner input[type="range"] { width: 82px; accent-color: var(--accent); }
+    .metrics-inline {
+      width: 100%;
+      display: flex; gap: 14px; flex-wrap: wrap;
+      padding-top: 6px; border-top: 1px solid #2b2b2b; font-size: 11.5px;
+    }
+    .metrics-inline b { color: #d4d4d4; font-variant-numeric: tabular-nums; }
+
+    .err-banner {
+      display: none;
+      background: rgba(239, 68, 68, 0.16);
+      border-bottom: 1px solid rgba(239, 68, 68, 0.5);
+      color: #fecaca;
+      padding: 6px 16px;
+      font-size: 12px;
+      text-align: center;
+    }
+
+    /* CHAT AREA */
+    .chat-scroll {
+      flex: 1;
+      overflow-y: auto;
+      padding: 20px 18px 12px;
+    }
+    .chat-inner {
+      max-width: 760px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+    .empty {
+      margin: 12vh auto 0;
+      text-align: center;
+      color: var(--muted);
+      max-width: 420px;
+      line-height: 1.6;
+    }
+    .empty h2 { color: var(--text); font-size: 22px; font-weight: 600; margin-bottom: 8px; }
+
+    .msg { display: flex; flex-direction: column; }
+    .msg.user { align-items: flex-end; }
+    .msg.ai { align-items: flex-start; }
+
+    .msg.user .bubble {
+      background: var(--surface);
+      color: var(--text);
+      padding: 10px 16px;
+      border-radius: 18px;
+      max-width: 78%;
+      font-size: 15px;
+      line-height: 1.55;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+    .msg.ai .bubble {
+      background: transparent;
+      color: var(--text);
+      padding: 2px 2px;
+      max-width: 92%;
+      font-size: 15px;
+      line-height: 1.65;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+    .msg .meta {
+      font-size: 11px;
+      color: var(--muted);
+      margin-top: 4px;
+      padding: 0 4px;
+    }
+
+    /* LIVE PARTIAL TRANSCRIPT PILL */
+    .live-pill {
+      max-width: 760px;
+      width: calc(100% - 36px);
+      margin: 0 auto 8px;
+      padding: 8px 14px;
+      border-radius: 12px;
+      background: #282828;
+      border: 1px solid #3c3c3c;
+      font-size: 14px;
+      color: #e5e7eb;
+      display: none;
+      align-items: center;
+      gap: 8px;
+    }
+    .live-pill.show { display: flex; }
+    .live-dot {
+      width: 8px; height: 8px; border-radius: 50%; background: #22c55e; flex-shrink: 0;
+    }
+    .cursor {
+      display: inline-block; width: 6px; height: 14px; background: #9ca3af;
+      margin-left: 2px; vertical-align: middle; animation: blink 1s infinite;
+    }
+    @keyframes blink { 0%, 49% { opacity: 1; } 50%, 100% { opacity: 0; } }
+
+    /* BOTTOM CHATGPT-STYLE COMPOSER WITH SIDE MIC */
+    .composer-wrap {
+      padding: 8px 16px 18px;
+      background: var(--bg);
+      flex-shrink: 0;
+    }
+    .composer {
+      max-width: 760px;
+      margin: 0 auto;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 26px;
+      padding: 7px 9px 7px 18px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      box-shadow: 0 2px 12px rgba(0, 0, 0, 0.25);
+    }
+    .composer:focus-within { border-color: #5a5a5a; }
+    .composer input {
+      flex: 1;
+      background: transparent;
+      border: none;
+      outline: none;
+      color: var(--text);
+      font-size: 15px;
+      padding: 6px 0;
+    }
+    .composer input::placeholder { color: #8c8c8c; }
+    .circle-btn {
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      border: none;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      font-size: 16px;
+      flex-shrink: 0;
+      transition: transform 100ms, background 150ms;
+    }
+    .circle-btn:hover { transform: scale(1.05); }
+    .mic-side {
+      background: #404040;
+      color: var(--text);
+    }
+    .mic-side.active {
+      background: var(--danger);
+      color: #fff;
+      box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.28);
+    }
+    .send-side {
+      background: #fff;
+      color: #111;
+      font-weight: 700;
+    }
+    .composer-hint {
+      max-width: 760px;
+      margin: 6px auto 0;
+      text-align: center;
+      font-size: 11px;
+      color: #777;
+    }
+  </style>
+</head>
+<body>
+  <!-- TOP: VOICE STAGE -->
+  <div class="voice-stage">
+    <div class="stage-left">
+      <select id="llmSelect" class="llm-select" title="Switch LLM backend live">
+        <option value="gemini" selected>Gemini 3.1 Flash Lite (API)</option>
+        <option value="ollama">Gemma 4 E2B (Local GPU)</option>
+      </select>
+    </div>
+
+    <div class="stage-center">
+      <div class="orb-row">
+        <div id="voiceOrb" class="orb" title="Click to start / stop mic">🎙️</div>
+        <div class="stage-status">
+          <div id="mStatus" class="status-main">Click mic to talk</div>
+          <div class="vad-track" title="Silero VAD speech probability (yellow = threshold)">
+            <div id="meterFill" class="vad-fill"></div>
+            <div id="meterThr" class="vad-thr"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="stage-right">
+      <button id="clearBtn" class="icon-btn" title="New chat">New chat</button>
+      <button id="settingsBtn" class="icon-btn" title="Audio & model settings">⚙ Settings</button>
+    </div>
+  </div>
+
+  <!-- COLLAPSIBLE SETTINGS -->
+  <div id="settingsDrawer" class="settings-drawer">
+    <div class="settings-inner">
+      <label><input type="checkbox" id="optAutoSend" checked /> Auto-send</label>
+      <label><input type="checkbox" id="optTts" checked /> Voice Reply (TTS)</label>
+      <label>Voice:
+        <select id="optSpeaker">
+          <option value="piper:chitwan" selected>Piper Chitwan (Medium)</option>
+          <option value="piper:google:0">Piper Google #0</option>
+          <option value="piper:google:1">Piper Google #1</option>
+          <option value="piper:google:2">Piper Google #2</option>
+          <option value="piper:google:3">Piper Google #3</option>
+          <option value="piper:google:4">Piper Google #4</option>
+          <option value="piper:google:5">Piper Google #5</option>
+          <option value="kala:barsha">Kala — barsha (1.6h)</option>
+          <option value="kala:kala">Kala — kala (studio)</option>
+          <option value="kala:slr143_F">Kala — slr143_F</option>
+        </select>
+      </label>
+      <label><input type="checkbox" id="optPhone8k" /> 8 kHz Phone</label>
+      <label><input type="checkbox" id="optHpf" checked /> 80 Hz Filter</label>
+      <label>Silero: <input type="range" id="optVad" min="0.30" max="0.90" step="0.02" value="0.58" /> <b id="vadVal">0.58</b></label>
+      <label>Noise: <input type="range" id="optNoise" min="0.002" max="0.040" step="0.002" value="0.008" /> <b id="noiseVal">0.008</b></label>
+      <label>Silence: <input type="range" id="optSilence" min="450" max="2000" step="50" value="700" /> <b id="silenceVal">700ms</b></label>
+      <div class="metrics-inline">
+        <span>VAD: <b id="mVad">0.00</b></span>
+        <span>RMS: <b id="mRms">0.000</b></span>
+        <span>STT: <b id="mStt">-</b></span>
+        <span>RTF: <b id="mRtf">-</b></span>
+        <span>LLM TTFT: <b id="mTtft">-</b></span>
+        <span>TTS: <b id="mTts">-</b></span>
+        <span>Total: <b id="mLlmTotal">-</b></span>
+      </div>
+    </div>
+  </div>
+  <div id="errBanner" class="err-banner"></div>
+
+  <!-- MIDDLE: CHAT -->
+  <div id="chatScroll" class="chat-scroll">
+    <div id="chatInner" class="chat-inner">
+      <div id="emptyState" class="empty">
+        <h2>सुन्दरहरैंचा नगरपालिका</h2>
+        <p>नागरिक बडापत्र २०८१ सम्बन्धी सेवाको जानकारीको लागि माइक थिचेर वा टाइप गरेर प्रश्न सोध्नुहोस्।</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- BOTTOM: CHATGPT COMPOSER WITH MIC ON THE SIDE -->
+  <div class="composer-wrap">
+    <div class="composer">
+      <input id="textInput" placeholder="Message or tap the mic to talk..." />
+      <button id="micBtn" class="circle-btn mic-side" title="Start / Stop Microphone">🎤</button>
+      <button id="sendTextBtn" class="circle-btn send-side" title="Send message">↑</button>
+    </div>
+    <div class="composer-hint">सुन्दरहरैंचा नगरपालिका नागरिक बडापत्र २०८१ · Local STT (IndicConformer-CTC) · Silero VAD v5 · Local TTS</div>
+  </div>
+
+  <script>
+    const voiceOrb = document.getElementById('voiceOrb');
+    const mStatus = document.getElementById('mStatus');
+    const mVad = document.getElementById('mVad');
+    const mRms = document.getElementById('mRms');
+    const mStt = document.getElementById('mStt');
+    const mRtf = document.getElementById('mRtf');
+    const mTtft = document.getElementById('mTtft');
+    const mTts = document.getElementById('mTts');
+    const mLlmTotal = document.getElementById('mLlmTotal');
+    const meterFill = document.getElementById('meterFill');
+    const meterThr = document.getElementById('meterThr');
+    const errBanner = document.getElementById('errBanner');
+    const settingsBtn = document.getElementById('settingsBtn');
+    const settingsDrawer = document.getElementById('settingsDrawer');
+    const chatScroll = document.getElementById('chatScroll');
+    const chatInner = document.getElementById('chatInner');
+    const emptyState = document.getElementById('emptyState');
+    const micBtn = document.getElementById('micBtn');
+    const textInput = document.getElementById('textInput');
+    const sendTextBtn = document.getElementById('sendTextBtn');
+    const clearBtn = document.getElementById('clearBtn');
+    const optAutoSend = document.getElementById('optAutoSend');
+    const optTts = document.getElementById('optTts');
+    const optSpeaker = document.getElementById('optSpeaker');
+    const optPhone8k = document.getElementById('optPhone8k');
+    const optHpf = document.getElementById('optHpf');
+    const optNoise = document.getElementById('optNoise');
+    const noiseVal = document.getElementById('noiseVal');
+    const optSilence = document.getElementById('optSilence');
+    const silenceVal = document.getElementById('silenceVal');
+    const optVad = document.getElementById('optVad');
+    const vadVal = document.getElementById('vadVal');
+    const llmSelect = document.getElementById('llmSelect');
+
+    settingsBtn.onclick = () => settingsDrawer.classList.toggle('open');
+
+    let ws = null;
+    let audioCtx = null;
+    let micStream = null;
+    let processor = null;
+    let isListening = false;
+    let isIntroducing = false;
+    let hasGreeted = false;
+    let ignoreTurn = false;
+    let currentAiBody = null;
+    let liveUserWrap = null;
+    let liveUserBubble = null;
+
+    let ttsQueue = [];
+    let ttsPlaying = false;
+    let activeAudio = null;
+
+    function setOrbState(state, label) {
+      voiceOrb.className = 'orb' + (state ? ' ' + state : '');
+      if (label) mStatus.textContent = label;
+    }
+
+    function showError(msg) {
+      if (!msg) { errBanner.style.display = 'none'; return; }
+      errBanner.textContent = msg;
+      errBanner.style.display = 'block';
+    }
+
+    function stopTtsPlayback() {
+      ttsQueue = [];
+      ttsPlaying = false;
+      if (activeAudio) {
+        try { activeAudio.pause(); activeAudio.src = ''; } catch (_) {}
+        activeAudio = null;
+      }
+    }
+
+    function enqueueTts(wavB64) {
+      if (!wavB64 || !optTts.checked) return;
+      const bin = atob(wavB64);
+      const bytes = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      const url = URL.createObjectURL(new Blob([bytes], { type: 'audio/wav' }));
+      ttsQueue.push(url);
+      if (!ttsPlaying) playNextTts();
+    }
+
+    function playNextTts() {
+      if (ttsQueue.length === 0) {
+        ttsPlaying = false;
+        activeAudio = null;
+        if (isListening) setOrbState('listening', 'Listening...');
+        else setOrbState('', 'Click mic to talk');
+        return;
+      }
+      ttsPlaying = true;
+      setOrbState('speaking', 'Speaking...');
+      const url = ttsQueue.shift();
+      const audio = new Audio(url);
+      activeAudio = audio;
+      audio.onended = () => { URL.revokeObjectURL(url); if (activeAudio === audio) playNextTts(); };
+      audio.onerror = () => { URL.revokeObjectURL(url); if (activeAudio === audio) playNextTts(); };
+      audio.play().catch(() => { URL.revokeObjectURL(url); if (activeAudio === audio) playNextTts(); });
+    }
+
+    function sendConfig() {
+      const thr = Number(optVad.value);
+      meterThr.style.left = `${Math.round(thr * 100)}%`;
+      if (ws && ws.readyState === WebSocket.OPEN) {
+        ws.send(JSON.stringify({
+          type: 'config',
+          llm_provider: llmSelect.value,
+          auto_send: optAutoSend.checked,
+          tts_enabled: optTts.checked,
+          tts_voice: optSpeaker.value,
+          telephone_8k: optPhone8k.checked,
+          highpass_on: optHpf.checked,
+          silence_ms: Number(optSilence.value),
+          vad_threshold: thr,
+          noise_floor_rms: Number(optNoise.value),
+        }));
+      }
+    }
+
+    function addMsg(role, text, metaText = '') {
+      if (emptyState) emptyState.style.display = 'none';
+      const wrap = document.createElement('div');
+      wrap.className = `msg ${role}`;
+      const bubble = document.createElement('div');
+      bubble.className = 'bubble';
+      bubble.textContent = text;
+      wrap.appendChild(bubble);
+      if (metaText) {
+        const meta = document.createElement('div');
+        meta.className = 'meta';
+        meta.textContent = metaText;
+        wrap.appendChild(meta);
+      }
+      chatInner.appendChild(wrap);
+      chatScroll.scrollTop = chatScroll.scrollHeight;
+      return bubble;
+    }
+
+    function connectWS() {
+      const proto = location.protocol === 'https:' ? 'wss' : 'ws';
+      ws = new WebSocket(`${proto}://${location.host}/ws/voice`);
+
+      ws.onopen = () => {
+        showError('');
+        setOrbState(isListening ? 'listening' : '', isListening ? 'Listening...' : 'Click mic to talk');
+        sendConfig();
+      };
+      ws.onclose = () => {
+        setOrbState('', 'Reconnecting...');
+        setTimeout(connectWS, 1500);
+      };
+      ws.onmessage = (ev) => {
+        const data = JSON.parse(ev.data);
+        if (data.type === 'ready') {
+          if (data.llm_model) llmSelect.options[0].text = `${data.llm_model} (API)`;
+          if (data.ollama_model) llmSelect.options[1].text = `${data.ollama_model} (Local GPU)`;
+        } else if (data.type === 'greeting_audio') {
+          if (ignoreTurn) { ignoreTurn = false; return; }
+          hasGreeted = true;
+          chatInner.innerHTML = '';
+          addMsg('ai', data.text, 'सुन्दरहरैंचा नगरपालिका');
+          if (data.wav_b64 && optTts.checked) {
+            mTts.textContent = `${data.tts_ms} ms (${data.rtf}×)`;
+            setOrbState('speaking', 'Introducing...');
+            const bin = atob(data.wav_b64);
+            const bytes = new Uint8Array(bin.length);
+            for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+            const url = URL.createObjectURL(new Blob([bytes], { type: 'audio/wav' }));
+            const audio = new Audio(url);
+            activeAudio = audio;
+            const finishIntro = () => {
+              URL.revokeObjectURL(url);
+              if (activeAudio === audio) activeAudio = null;
+              isIntroducing = false;
+              startMic();
+            };
+            audio.onended = finishIntro;
+            audio.onerror = finishIntro;
+            audio.play().catch(finishIntro);
+          } else {
+            isIntroducing = false;
+            startMic();
+          }
+        } else if (data.type === 'vad') {
+          meterFill.style.width = `${Math.min(100, Math.round(data.prob * 100))}%`;
+          mVad.textContent = data.prob.toFixed(2);
+          mRms.textContent = data.rms.toFixed(3);
+          if (data.speaking) {
+            meterFill.classList.add('voice');
+            if (!ttsPlaying) setOrbState('speaking', 'Hearing speech...');
+          } else {
+            meterFill.classList.remove('voice');
+            if (isListening && !ttsPlaying && !currentAiBody) setOrbState('listening', 'Listening...');
+          }
+        } else if (data.type === 'partial') {
+          if (data.clear || !data.text) {
+            if (liveUserWrap) { liveUserWrap.remove(); liveUserWrap = null; liveUserBubble = null; }
+          } else {
+            if (emptyState) emptyState.style.display = 'none';
+            if (!liveUserBubble) {
+              liveUserWrap = document.createElement('div');
+              liveUserWrap.className = 'msg user';
+              liveUserBubble = document.createElement('div');
+              liveUserBubble.className = 'bubble';
+              liveUserBubble.style.opacity = '0.88';
+              liveUserWrap.appendChild(liveUserBubble);
+              chatInner.appendChild(liveUserWrap);
+            }
+            liveUserBubble.innerHTML = '';
+            liveUserBubble.appendChild(document.createTextNode(data.text));
+            const cur = document.createElement('span');
+            cur.className = 'cursor';
+            liveUserBubble.appendChild(cur);
+            chatScroll.scrollTop = chatScroll.scrollHeight;
+            mStt.textContent = `${data.stt_ms} ms`;
+            mRtf.textContent = `${data.rtf}×`;
+          }
+        } else if (data.type === 'barge_in') {
+          stopTtsPlayback();
+        } else if (data.type === 'tts_audio') {
+          if (ignoreTurn) return;
+          mTts.textContent = `${data.tts_ms} ms (${data.rtf}×)`;
+          enqueueTts(data.wav_b64);
+        } else if (data.type === 'final_transcript') {
+          const meta = data.audio_s > 0 ? `${data.audio_s}s · ${data.stt_ms}ms (${data.rtf}× RTF)` : '';
+          if (liveUserWrap && liveUserBubble) {
+            liveUserBubble.style.opacity = '1';
+            liveUserBubble.textContent = data.text;
+            if (meta) {
+              const mDiv = document.createElement('div');
+              mDiv.className = 'meta';
+              mDiv.textContent = meta;
+              liveUserWrap.appendChild(mDiv);
+            }
+            liveUserWrap = null;
+            liveUserBubble = null;
+            chatScroll.scrollTop = chatScroll.scrollHeight;
+          } else {
+            addMsg('user', data.text, meta);
+          }
+          if (data.audio_s > 0) {
+            mStt.textContent = `${data.stt_ms} ms`;
+            mRtf.textContent = `${data.rtf}×`;
+          }
+        } else if (data.type === 'llm_start') {
+          if (ignoreTurn) return;
+          currentAiBody = addMsg('ai', '');
+          if (!ttsPlaying) setOrbState('thinking', 'Thinking...');
+        } else if (data.type === 'llm_chunk') {
+          if (ignoreTurn) return;
+          if (currentAiBody) {
+            currentAiBody.textContent += data.text;
+            chatScroll.scrollTop = chatScroll.scrollHeight;
+          }
+          if (data.ttft_ms != null) mTtft.textContent = `${data.ttft_ms} ms`;
+        } else if (data.type === 'llm_done') {
+          currentAiBody = null;
+          ignoreTurn = false;
+          if (data.ttft_ms != null) mTtft.textContent = `${data.ttft_ms} ms`;
+          if (data.total_ms != null) mLlmTotal.textContent = `${data.total_ms} ms`;
+          if (!ttsPlaying) setOrbState(isListening ? 'listening' : '', isListening ? 'Listening...' : 'Click mic to talk');
+        } else if (data.type === 'stopped') {
+          currentAiBody = null;
+          if (liveUserWrap) { liveUserWrap.remove(); liveUserWrap = null; liveUserBubble = null; }
+          setOrbState('', 'Click mic to talk');
+        } else if (data.type === 'cleared') {
+          liveUserWrap = null;
+          liveUserBubble = null;
+          hasGreeted = false;
+          isIntroducing = false;
+          chatInner.innerHTML = '';
+          if (emptyState) {
+            chatInner.appendChild(emptyState);
+            emptyState.style.display = 'block';
+          }
+          if (!isListening && !ttsPlaying) setOrbState('', 'Click mic to talk');
+        } else if (data.type === 'error') {
+          showError(data.message);
+        }
+      };
+    }
+
+    function downsampleTo16k(float32Buf, inputRate) {
+      if (inputRate === 16000) return float32Buf;
+      const ratio = inputRate / 16000;
+      const outLen = Math.round(float32Buf.length / ratio);
+      const out = new Float32Array(outLen);
+      let o = 0, s = 0;
+      while (o < outLen) {
+        const next = Math.round((o + 1) * ratio);
+        let acc = 0, cnt = 0;
+        for (let i = s; i < next && i < float32Buf.length; i++) { acc += float32Buf[i]; cnt++; }
+        out[o++] = cnt > 0 ? acc / cnt : 0;
+        s = next;
+      }
+      return out;
+    }
+
+    function floatToInt16PCM(buf) {
+      const pcm = new Int16Array(buf.length);
+      for (let i = 0; i < buf.length; i++) {
+        const v = Math.max(-1, Math.min(1, buf[i]));
+        pcm[i] = v < 0 ? v * 0x8000 : v * 0x7FFF;
+      }
+      return pcm.buffer;
+    }
+
+    async function startMic() {
+      try {
+        showError('');
+        micStream = await navigator.mediaDevices.getUserMedia({
+          audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true, autoGainControl: true },
+        });
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        const source = audioCtx.createMediaStreamSource(micStream);
+        processor = audioCtx.createScriptProcessor(4096, 1, 1);
+        source.connect(processor);
+        processor.connect(audioCtx.destination);
+        processor.onaudioprocess = (ev) => {
+          if (!isListening || !ws || ws.readyState !== WebSocket.OPEN) return;
+          ws.send(floatToInt16PCM(downsampleTo16k(ev.inputBuffer.getChannelData(0), audioCtx.sampleRate)));
+        };
+        isListening = true;
+        micBtn.classList.add('active');
+        micBtn.textContent = '⏹';
+        setOrbState('listening', 'Listening...');
+      } catch (err) {
+        showError(`Mic error: ${err.message}`);
+      }
+    }
+
+    function stopMic() {
+      isListening = false;
+      meterFill.style.width = '0%';
+      micBtn.classList.remove('active');
+      micBtn.textContent = '🎤';
+      if (ws && ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify({ type: 'commit' }));
+      if (processor) { processor.disconnect(); processor = null; }
+      if (audioCtx) { audioCtx.close(); audioCtx = null; }
+      if (micStream) { micStream.getTracks().forEach(t => t.stop()); micStream = null; }
+      if (!ttsPlaying) setOrbState('', 'Click mic to talk');
+    }
+
+    function stopEverything() {
+      ignoreTurn = true;
+      isListening = false;
+      isIntroducing = false;
+      currentAiBody = null;
+      stopTtsPlayback();
+      meterFill.style.width = '0%';
+      meterFill.classList.remove('voice');
+      micBtn.classList.remove('active');
+      micBtn.textContent = '🎤';
+      if (liveUserWrap) { liveUserWrap.remove(); liveUserWrap = null; liveUserBubble = null; }
+      if (processor) { processor.disconnect(); processor = null; }
+      if (audioCtx) { audioCtx.close(); audioCtx = null; }
+      if (micStream) { micStream.getTracks().forEach(t => t.stop()); micStream = null; }
+      if (ws && ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify({ type: 'cancel' }));
+      setOrbState('', 'Click mic to talk');
+    }
+
+    function toggleMic() {
+      // If anything is active (listening, introducing, speaking, or thinking), stop EVERYTHING immediately.
+      if (isListening || isIntroducing || ttsPlaying || currentAiBody) {
+        stopEverything();
+        return;
+      }
+      ignoreTurn = false;
+      if (!hasGreeted && ws && ws.readyState === WebSocket.OPEN) {
+        isIntroducing = true;
+        setOrbState('speaking', 'Introducing...');
+        micBtn.classList.add('active');
+        micBtn.textContent = '⏹';
+        ws.send(JSON.stringify({ type: 'play_greeting' }));
+        return;
+      }
+      startMic();
+    }
+    micBtn.onclick = toggleMic;
+    voiceOrb.onclick = toggleMic;
+
+    clearBtn.onclick = () => {
+      stopTtsPlayback();
+      if (ws && ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify({ type: 'clear' }));
+    };
+
+    function sendTyped() {
+      const text = textInput.value.trim();
+      if (!text || !ws || ws.readyState !== WebSocket.OPEN) return;
+      ignoreTurn = false;
+      ws.send(JSON.stringify({ type: 'text_message', text }));
+      textInput.value = '';
+    }
+    sendTextBtn.onclick = sendTyped;
+    textInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') sendTyped(); });
+
+    llmSelect.onchange = sendConfig;
+    optAutoSend.onchange = sendConfig;
+    optTts.onchange = () => { if (!optTts.checked) stopTtsPlayback(); sendConfig(); };
+    optSpeaker.onchange = sendConfig;
+    optPhone8k.onchange = sendConfig;
+    optHpf.onchange = sendConfig;
+    optSilence.oninput = () => { silenceVal.textContent = `${optSilence.value}ms`; sendConfig(); };
+    optVad.oninput = () => { vadVal.textContent = Number(optVad.value).toFixed(2); sendConfig(); };
+    optNoise.oninput = () => { noiseVal.textContent = Number(optNoise.value).toFixed(3); sendConfig(); };
+
+    connectWS();
+  </script>
+</body>
+</html>

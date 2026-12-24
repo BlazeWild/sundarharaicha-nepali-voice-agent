@@ -1,0 +1,132 @@
+[
+  {
+    "id": "sample_00",
+    "wav_16k": "D:\\Ashok\\_AI\\work\\localagent\\stt_bench\\test_audio\\sample_00.wav",
+    "wav_8k_tel": "D:\\Ashok\\_AI\\work\\localagent\\stt_bench\\test_audio_8k\\sample_00.wav",
+    "duration_s": 4.544,
+    "speaker_id": "speaker2",
+    "bucket": "mixed",
+    "text": "विश्व sir मेरो पनि मन दुखेको थियो. हजुर लाई सामाजिक सञ्जाल मा।",
+    "text_devanagari": "बिश्व सिर मेरो पनि मन दुखेको थियो. हजुर लाई सामाजिक सञ्जाल मा।"
+  },
+  {
+    "id": "sample_01",
+    "wav_16k": "D:\\Ashok\\_AI\\work\\localagent\\stt_bench\\test_audio\\sample_01.wav",
+    "wav_8k_tel": "D:\\Ashok\\_AI\\work\\localagent\\stt_bench\\test_audio_8k\\sample_01.wav",
+    "duration_s": 4.224,
+    "speaker_id": "speaker2",
+    "bucket": "mixed",
+    "text": "चिन्ता न गर्नु दाजु अब हर्कको मा host गर्नी।",
+    "text_devanagari": "चिन्ता न गर्नु दाजु अब हर्का को मा होस्ट गर्नी।"
+  },
+  {
+    "id": "sample_02",
+    "wav_16k": "D:\\Ashok\\_AI\\work\\localagent\\stt_bench\\test_audio\\sample_02.wav",
+    "wav_8k_tel": "D:\\Ashok\\_AI\\work\\localagent\\stt_bench\\test_audio_8k\\sample_02.wav",
+    "duration_s": 7.744,
+    "speaker_id": "speaker2",
+    "bucket": "mixed",
+    "text": "party भन्दा humanity हुनुपर्छ जस्तो लाग्छ मलाई त उहाँ एकदमै मन पर्छ निष्पक्ष पत्रकारिता गर्नुहुन्छ।",
+    "text_devanagari": "पार्टी भन्दा ह्युमेनिटी हुनुपर्छ जस्तो लाग्छ मलाई त उहाँ एकदमै मन पर्छ निष्पक्ष पत्रकारिता गर्नुहुन्छ।"
+  },
+  {
+    "id": "sample_03",
+    "wav_16k": "D:\\Ashok\\_AI\\work\\localagent\\stt_bench\\test_audio\\sample_03.wav",
+    "wav_8k_tel": "D:\\Ashok\\_AI\\work\\localagent\\stt_bench\\test_audio_8k\\sample_03.wav",
+    "duration_s": 6.912,
+    "speaker_id": "speaker2",
+    "bucket": "mixed",
+    "text": "first thing भनेको मिराक भन्ने मान्छेको गटिलो कारण यो सबै भएन जस्तो लाग्यो मलाई।",
+    "text_devanagari": "फर्स्ट थिङ भनेको मिराक भन्ने मान्छेको गटिलो कारण यो सबै भएन जस्तो लाग्यो मलाई।"
+  },
+  {
+    "id": "sample_04",
+    "wav_16k": "D:\\Ashok\\_AI\\work\\localagent\\stt_bench\\test_audio\\sample_04.wav",
+    "wav_8k_tel": "D:\\Ashok\\_AI\\work\\localagent\\stt_bench\\test_audio_8k\\sample_04.wav",
+    "duration_s": 6.208,
+    "speaker_id": "speaker2",
+    "bucket": "mixed",
+    "text": "video पूरा हेर्दा यस्तो बुझियो आफ्नो साथिले आयोजोक संग भन्छु तपाईं न्यपत्य।",
+    "text_devanagari": "भिडियो पूरा हेर्दा यस्तो बुझियो आफ्नो साथिले आयोजोक संग भन्छु तपाईं न्यपत्य।"
+  },
+  {
+    "id": "sample_05",
+    "wav_16k": "D:\\Ashok\\_AI\\work\\localagent\\stt_bench\\test_audio\\sample_05.wav",
+    "wav_8k_tel": "D:\\Ashok\\_AI\\work\\localagent\\stt_bench\\test_audio_8k\\sample_05.wav",
+    "duration_s": 5.952,
+    "speaker_id": "speaker2",
+    "bucket": "mixed",
+    "text": "विश्व sir, पहिले हजुरले confess गर्नुस् मा तपस्या जी सँग relation मा।",
+    "text_devanagari": "बिश्व सिर, पहिले हजुरले कन्फेस गर्नुस् मा तपस्या जी सँग रिलेसन मा।"
+  },
+  {
+    "id": "sample_06",
+    "wav_16k": "D:\\Ashok\\_AI\\work\\localagent\\stt_bench\\test_audio\\sample_06.wav",
+    "wav_8k_tel": "D:\\Ashok\\_AI\\work\\localagent\\stt_bench\\test_audio_8k\\sample_06.wav",
+    "duration_s": 4.736,
+    "speaker_id": "speaker2",
+    "bucket": "mixed",
+    "text": "हजुर नराम्रो मान्छे होइन just हर्का जी ले हामी विदेश मा काम।",
+    "text_devanagari": "हजुर नराम्रो मान्छे होइन जस्ट हर्का जी ले हामी विदेश मा काम।"
+  },
+  {
+    "id": "sample_07",
+    "wav_16k": "D:\\Ashok\\_AI\\work\\localagent\\stt_bench\\test_audio\\sample_07.wav",
+    "wav_8k_tel": "D:\\Ashok\\_AI\\work\\localagent\\stt_bench\\test_audio_8k\\sample_07.wav",
+    "duration_s": 4.672,
+    "speaker_id": "speaker2",
+    "bucket": "mixed",
+    "text": "oh दाजु आफ्नै channel मा नि कति interview दिएको के हौ।",
+    "text_devanagari": "ओः दाजु आफ्नै च्यानल मा नि कति इन्टरभ्यु दिएको के हौ।"
+  },
+  {
+    "id": "sample_08",
+    "wav_16k": "D:\\Ashok\\_AI\\work\\localagent\\stt_bench\\test_audio\\sample_08.wav",
+    "wav_8k_tel": "D:\\Ashok\\_AI\\work\\localagent\\stt_bench\\test_audio_8k\\sample_08.wav",
+    "duration_s": 6.528,
+    "speaker_id": "speaker2",
+    "bucket": "mixed",
+    "text": "हैन तेति stage मा नबोलाउदा एत्रो बिना anxiety depression वाला कुरा नगर्नुस।",
+    "text_devanagari": "हैन तेति स्टेज मा नबोलाउदा एत्रो बिना एन्छिएटी डिप्रेसन वाला कुरा नगर्नुस।"
+  },
+  {
+    "id": "sample_09",
+    "wav_16k": "D:\\Ashok\\_AI\\work\\localagent\\stt_bench\\test_audio\\sample_09.wav",
+    "wav_8k_tel": "D:\\Ashok\\_AI\\work\\localagent\\stt_bench\\test_audio_8k\\sample_09.wav",
+    "duration_s": 4.672,
+    "speaker_id": "speaker2",
+    "bucket": "mixed",
+    "text": "bro, one confusion still persists in your mind. अहिले सम्म।",
+    "text_devanagari": "ब्रो, ओने ओएफ कन्फ्युजन हस स्टिल पर्सिस्ट ओन यौर माइन्ड. अहिले सम्म।"
+  },
+  {
+    "id": "sample_10",
+    "wav_16k": "D:\\Ashok\\_AI\\work\\localagent\\stt_bench\\test_audio\\sample_10.wav",
+    "wav_8k_tel": "D:\\Ashok\\_AI\\work\\localagent\\stt_bench\\test_audio_8k\\sample_10.wav",
+    "duration_s": 5.952,
+    "speaker_id": "speaker2",
+    "bucket": "mixed",
+    "text": "विश्व जी मान्छे राम्रो हो no doubt but हर्केको पछि लागेको देख्दा राम्रो लागेन",
+    "text_devanagari": "विश्व जी मान्छे राम्रो हो नो डब्ट बुट हर्केको पछि लागेको देख्दा।"
+  },
+  {
+    "id": "sample_11",
+    "wav_16k": "D:\\Ashok\\_AI\\work\\localagent\\stt_bench\\test_audio\\sample_11.wav",
+    "wav_8k_tel": "D:\\Ashok\\_AI\\work\\localagent\\stt_bench\\test_audio_8k\\sample_11.wav",
+    "duration_s": 2.88,
+    "speaker_id": "speaker2",
+    "bucket": "mixed",
+    "text": "I feel so bad for you विषो दाइ।",
+    "text_devanagari": "ई फेल सो बढ फोर यौ विषो दाइ।"
+  },
+  {
+    "id": "sample_12",
+    "wav_16k": "D:\\Ashok\\_AI\\work\\localagent\\stt_bench\\test_audio\\sample_12.wav",
+    "wav_8k_tel": "D:\\Ashok\\_AI\\work\\localagent\\stt_bench\\test_audio_8k\\sample_12.wav",
+    "duration_s": 4.799,
+    "speaker_id": "speaker5",
+    "bucket": "mixed",
+    "text": "my lord के हो यो movie जनता सँग धेरै नै झुर taste रहेछ।",
+    "text_devanagari": "माई लर्ड के हो यो मुभी जनता सँग धेरै नै झुर तस्ते रहेछ।"
+  }
+]
