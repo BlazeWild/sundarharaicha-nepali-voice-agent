@@ -1,17 +1,17 @@
 # Sundarharaicha Nepali Voice Agent
 
-Real-time Nepali–English voice assistant grounded in the **Sundarharaicha Municipality Citizen Charter 2081** (55 official services).  
+Real-time Nepali–English voice assistant grounded in the **Sundarharaicha Municipality Citizen Charter 2081** (55 official services).
 **CPU handles all audio (VAD + STT + TTS); GPU runs only the local LLM.**
 
 ## Stack
 
-| Component | Model | Runs On | Notes |
-|---|---|---|---|
-| **VAD** | `Silero VAD v5 ONNX` + 80 Hz HPF | CPU | `<0.2 ms` / frame, noise gating & barge-in |
-| **STT** | `IndicConformer-CTC ONNX` (`~129M`) | CPU | `0.048–0.083×` RTF (~12–21× faster than RT) |
-| **TTS** | `Piper Google Medium #4` @ `1.3×` | CPU | `~0.135×` RTF, gapless Web Audio API playback |
-| **LLM (Local)** | `himalaya-gemma4:e2b` (`Q4_K_M`, 16K ctx) | GPU | `~2.1 GB` VRAM, `40–50 tok/s`, `13/13` eval pass |
-| **LLM (API)** | `gemini-3.1-flash-lite` | Cloud | Switchable live from the top-left dropdown |
+| Component             | Model                                         | Runs On | Notes                                                   |
+| --------------------- | --------------------------------------------- | ------- | ------------------------------------------------------- |
+| **VAD**         | `Silero VAD v5 ONNX` + 80 Hz HPF            | CPU     | `<0.2 ms` / frame, noise gating & barge-in            |
+| **STT**         | `IndicConformer-CTC ONNX` (`~129M`)       | CPU     | `0.048–0.083×` RTF (~12–21× faster than RT)       |
+| **TTS**         | `Piper Google Medium #4` @ `1.3×`        | CPU     | `~0.135×` RTF, gapless Web Audio API playback        |
+| **LLM (Local)** | `himalaya-gemma4:e2b` (`Q4_K_M`, 16K ctx) | GPU     | `~2.1 GB` VRAM, `40–50 tok/s`, `13/13` eval pass |
+| **LLM (API)**   | `gemini-3.1-flash-lite`                     | Cloud   | Switchable live from the top-left dropdown              |
 
 ## Folder Structure
 
@@ -39,8 +39,10 @@ pip install -r requirements.txt
 cp .env.example .env
 # Add GEMINI_API_KEY (optional if using local Ollama only)
 
-# 3. (Optional) Register local LLM in Ollama (requires Ollama >= 0.30.9)
-# Download himalaya_gemma_4_q4_k_m.gguf into himalaya_eval/models/ from:
+# 3. (Optional) Download & register local LLM in Ollama (requires Ollama >= 0.30.9)
+mkdir -p himalaya_eval/models
+hf download himalaya-ai/himalaya-gemma-4-e2b-it-gguf himalaya_gemma_4_q4_k_m.gguf --local-dir himalaya_eval/models
+# Or download manually from:
 # https://huggingface.co/himalaya-ai/himalaya-gemma-4-e2b-it-gguf
 ollama create himalaya-gemma4:e2b -f himalaya_eval/Modelfile
 ollama serve
