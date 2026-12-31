@@ -1,4 +1,4 @@
-FROM D:\Ashok\_AI\work\localagent\himalaya_eval\models\himalaya_gemma_4_q4_k_m.gguf
+FROM ./models/himalaya_gemma_4_q4_k_m.gguf
 RENDERER gemma4
 PARSER gemma4
 PARAMETER num_ctx 16384

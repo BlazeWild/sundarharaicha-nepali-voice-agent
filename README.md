@@ -40,7 +40,7 @@ cp .env.example .env
 # Add GEMINI_API_KEY (optional if using local Ollama only)
 
 # 3. (Optional) Register local LLM in Ollama (requires Ollama >= 0.30.9)
-# Download himalaya_gemma_4_q4_k_m.gguf from:
+# Download himalaya_gemma_4_q4_k_m.gguf into himalaya_eval/models/ from:
 # https://huggingface.co/himalaya-ai/himalaya-gemma-4-e2b-it-gguf
 ollama create himalaya-gemma4:e2b -f himalaya_eval/Modelfile
 ollama serve
