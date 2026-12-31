@@ -706,7 +706,7 @@
         } else if (data.type === 'llm_start') {
           if (ignoreTurn) return;
           currentAiBody = addMsg('ai', '');
-          if (!ttsPlaying) setOrbState('thinking', 'Thinking...');
+          if (!ttsPlaying) setOrbState('thinking', 'Responding...');
         } else if (data.type === 'llm_chunk') {
           if (ignoreTurn) return;
           if (currentAiBody) {

@@ -239,6 +239,7 @@ async def stream_llm_reply(
                         system_instruction=turn_system_prompt,
                         temperature=0.3,
                         max_output_tokens=512,
+                        thinking_config=types.ThinkingConfig(thinking_budget=0),
                     )
                     for chunk in genai_client.models.generate_content_stream(
                         model=GEMINI_MODEL,
