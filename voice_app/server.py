@@ -320,9 +320,9 @@ async def ws_voice(ws: WebSocket):
         "tts_enabled": True,
         "tts_voice": "piper:google:4",
         "silence_ms": 700,
-        "vad_threshold": 0.58,
-        "noise_floor_rms": 0.008,
-        "min_speech_ms": 320,
+        "vad_threshold": 0.72,     # Stricter Silero prob to ignore coughs & distant voices
+        "noise_floor_rms": 0.022,  # Proximity RMS gate — rejects background chatter
+        "min_speech_ms": 500,      # Ignore short coughs, throat clears, and single pops
         "highpass_on": True,
     }
 
@@ -330,7 +330,7 @@ async def ws_voice(ws: WebSocket):
     pre_roll_frames: list[np.ndarray] = []
     max_pre_frames = 10            # 320ms pre-roll
     confirm_frames: list[np.ndarray] = []
-    min_confirm_frames = 3         # 96ms confirmation (faster speech start)
+    min_confirm_frames = 6         # 192ms sustained voice (kills cough pops & bumps)
     speech_frames: list[np.ndarray] = []
     committed_texts: list[str] = []
     committed_audio_s = 0.0
@@ -502,7 +502,6 @@ async def ws_voice(ws: WebSocket):
                                 voiced_frame_count = len(confirm_frames)
                                 confirm_frames = []
                                 silence_ms_accum = 0.0
-                                await ws.send_json({"type": "barge_in"})
                         else:
                             if confirm_frames:
                                 pre_roll_frames.extend(confirm_frames)
@@ -516,6 +515,10 @@ async def ws_voice(ws: WebSocket):
                         if frame_voiced_cont:
                             voiced_frame_count += 1
                             silence_ms_accum = 0.0
+                            # Only barge-in after sustained speech (~288ms = 9 voiced frames)
+                            # so a single cough/throat clear never cuts off the AI mid-sentence.
+                            if voiced_frame_count == 9:
+                                await ws.send_json({"type": "barge_in"})
                         else:
                             silence_ms_accum += 32.0
 
