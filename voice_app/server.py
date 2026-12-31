@@ -217,6 +217,9 @@ async def stream_llm_reply(
                                 body = resp.read().decode("utf-8", errors="ignore")[:240]
                                 loop.call_soon_threadsafe(queue.put_nowait, ("err", f"Ollama HTTP {resp.status_code}: {body}"))
                                 return
+                            # Strip any inline thought blocks (<think>...</think> or <|channel>thought...<channel|>)
+                            in_think = False
+                            pending = ""
                             for line in resp.iter_lines():
                                 if not line:
                                     continue
@@ -226,8 +229,41 @@ async def stream_llm_reply(
                                     return
                                 txt = data.get("message", {}).get("content", "")
                                 if txt:
-                                    loop.call_soon_threadsafe(queue.put_nowait, ("chunk", txt))
+                                    pending += txt
+                                    while pending:
+                                        if in_think:
+                                            end_tags = ("</think>", "<channel|>")
+                                            found = [(pending.find(t), t) for t in end_tags if t in pending]
+                                            if found:
+                                                pos, tag = min(found, key=lambda x: x[0])
+                                                pending = pending[pos + len(tag) :]
+                                                in_think = False
+                                            else:
+                                                break
+                                        else:
+                                            start_tags = ("<think>", "<|channel>thought")
+                                            found = [(pending.find(t), t) for t in start_tags if t in pending]
+                                            if found:
+                                                pos, tag = min(found, key=lambda x: x[0])
+                                                emit = pending[:pos]
+                                                if emit:
+                                                    loop.call_soon_threadsafe(queue.put_nowait, ("chunk", emit))
+                                                pending = pending[pos + len(tag) :]
+                                                in_think = True
+                                            elif "<" in pending and len(pending) - pending.rfind("<") < 20:
+                                                # Hold potential partial opening tag
+                                                cut = pending.rfind("<")
+                                                emit = pending[:cut]
+                                                if emit:
+                                                    loop.call_soon_threadsafe(queue.put_nowait, ("chunk", emit))
+                                                pending = pending[cut:]
+                                                break
+                                            else:
+                                                loop.call_soon_threadsafe(queue.put_nowait, ("chunk", pending))
+                                                pending = ""
                                 if data.get("done"):
+                                    if pending and not in_think:
+                                        loop.call_soon_threadsafe(queue.put_nowait, ("chunk", pending))
                                     break
                     loop.call_soon_threadsafe(queue.put_nowait, ("done", None))
                 except Exception as exc:
