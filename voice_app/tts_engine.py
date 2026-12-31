@@ -3,8 +3,30 @@ import io
 import re
 import time
 import wave
+import numpy as np
 from huggingface_hub import hf_hub_download
 from piper_tts import PiperVoice, SynthesisConfig
+
+
+def _trim_silence(wav_bytes: bytes, sr: int, threshold: int = 180, pad_ms: int = 35) -> bytes:
+    """Trim dead leading/trailing silence baked in by Piper so chunks flow naturally."""
+    if len(wav_bytes) <= 44:
+        return wav_bytes
+    pcm = np.frombuffer(wav_bytes[44:], dtype=np.int16)
+    idx = np.where(np.abs(pcm) > threshold)[0]
+    if idx.size == 0:
+        return wav_bytes
+    pad = int(sr * pad_ms / 1000)
+    start = max(0, int(idx[0]) - pad)
+    end = min(pcm.size, int(idx[-1]) + pad)
+    trimmed = pcm[start:end]
+    out = io.BytesIO()
+    with wave.open(out, "wb") as wf:
+        wf.setnchannels(1)
+        wf.setsampwidth(2)
+        wf.setframerate(sr)
+        wf.writeframes(trimmed.tobytes())
+    return out.getvalue()
 
 
 def clean_for_tts(text: str) -> str:
@@ -90,7 +112,7 @@ class LocalTTSEngine:
         buf = io.BytesIO()
         with wave.open(buf, "wb") as wf:
             self.voice.synthesize_wav(cleaned, wf, syn_config=syn_cfg)
-        wav_bytes = buf.getvalue()
+        wav_bytes = _trim_silence(buf.getvalue(), self.sample_rate)
         tts_s = time.perf_counter() - t0
         dur_s = max(0.0, (len(wav_bytes) - 44) / (self.sample_rate * 2))
         rtf = tts_s / dur_s if dur_s > 0 else 0.0

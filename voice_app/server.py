@@ -82,16 +82,29 @@ async def health():
     })
 
 
-SENTENCE_END_CHARS = ("।", ".", "?", "!", "\n")
+SENTENCE_END_CHARS = ("।", "?", "!", "\n")
 CLAUSE_END_CHARS = (",", ";", ":")
+ABBREV_SUFFIXES = ("रु.", "नं.", "आ.व.", "व.", "प्रा.लि.", "लि.", "ई.", "वि.सं.", "डा.", "श्री.")
+
+
+def _is_real_period(s: str, idx: int) -> bool:
+    """Return True if s[idx] == '.' is a real sentence end (not रु., नं., आ.व., decimal like 1.5, etc.)."""
+    if idx + 1 < len(s) and s[idx + 1].isdigit():
+        return False
+    # Wait for the next character if '.' is at the very end of the streaming buffer
+    before = s[: idx + 1].rstrip()
+    for abbr in ABBREV_SUFFIXES:
+        if before.endswith(abbr):
+            return False
+    return True
 
 
 def _pop_tts_chunk(buf: str, is_first: bool = False) -> tuple[str | None, int, str]:
     """
-    Extract a speakable chunk AND its natural trailing pause (ms) for human-like cadence:
-      - Sentence end (। . ? ! newline): 420 ms pause
-      - Clause end (, ; :):             180 ms pause
-      - Mid-sentence word split:          0 ms pause (seamless continuation)
+    Split ONLY at natural linguistic boundaries (never mid-phrase at arbitrary char counts!),
+    so Piper produces natural intonation and never pauses in the middle of a phrase:
+      1. Real sentence end (। ? ! newline, or non-abbreviation '.'): 160 ms pause
+      2. Natural clause end (, ; :) once phrase is substantial (>=28 chars): 60 ms pause
     """
     s = buf
     # 1. Strong sentence boundary
@@ -99,22 +112,20 @@ def _pop_tts_chunk(buf: str, is_first: bool = False) -> tuple[str | None, int, s
         if ch in SENTENCE_END_CHARS:
             chunk = s[: i + 1].strip()
             if len(chunk) >= 2:
-                return chunk, 420, s[i + 1 :]
+                return chunk, 160, s[i + 1 :]
+        elif ch == "." and _is_real_period(s, i):
+            # Need at least 1 char after '.' to be sure it isn't part of an abbreviation or decimal
+            if i + 1 < len(s) and s[i + 1] in (" ", "\n", "\t"):
+                chunk = s[: i + 1].strip()
+                if len(chunk) >= 4:
+                    return chunk, 160, s[i + 1 :]
 
-    # 2. Clause boundary (comma / semicolon / colon) — fast start + natural breath pause
-    min_clause = 5 if is_first else 20
+    # 2. Natural clause boundary (comma / semicolon / colon) — only on a real phrase
+    min_clause = 22 if is_first else 32
     for i, ch in enumerate(s):
         if ch in CLAUSE_END_CHARS and i + 1 >= min_clause:
             chunk = s[: i + 1].strip()
-            return chunk, 180, s[i + 1 :]
-
-    # 3. Word boundary fallback when no punctuation arrives quickly
-    # First chunk triggers after just ~2-3 words (16 chars) for minimum time-to-first-sound!
-    max_chars = 16 if is_first else 58
-    if len(s) >= max_chars:
-        cut = s.rfind(" ", 0, len(s) - 1)
-        if cut >= min_clause:
-            return s[:cut].strip(), 0, s[cut + 1 :]
+            return chunk, 60, s[i + 1 :]
 
     return None, 0, s
 
@@ -272,7 +283,7 @@ async def stream_llm_reply(
         await worker_task
         reply_text = "".join(full_reply).strip()
         if sent_buf.strip():
-            await tts_q.put((sent_buf.strip(), 420))
+            await tts_q.put((sent_buf.strip(), 160))
         await tts_q.put(None)
         await tts_task
 
