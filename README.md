@@ -1,51 +1,57 @@
-# Sundarharaicha Nepali Voice Agent (Local CPU STT + VAD + TTS)
+# Sundarharaicha Nepali Voice Agent
 
-Real-time Nepali–English voice assistant grounded in the **Sundarharaicha Municipality Citizen Charter 2081** (55 official municipal services).
+Real-time Nepali–English voice assistant grounded in the **Sundarharaicha Municipality Citizen Charter 2081** (55 official services).  
+**CPU handles all audio (VAD + STT + TTS); GPU runs only the local LLM.**
 
-- **VAD:** Silero VAD v5 ONNX + 80 Hz high-pass filter + RMS noise floor + barge-in
-- **STT:** `gam30/nepali-automatic-speech-recognition` (`IndicConformer-CTC` ONNX, ~129M FP32 on CPU, ~12–20× faster than real time)
-- **TTS (100% Local Open-Source CPU):** `Piper Chitwan (Medium)`, `Piper Google (Medium, 18 speakers)`, and `Kala v0.2 ONNX`
-- **LLM (Live Switcher in Top-Left):**
-  - `gemini-3.1-flash-lite` (Gemini API)
-  - `gemma4:e2b` (Local GPU via Ollama, Q4_K_M, `think: false`)
-- **UI:** ChatGPT-style interface with top voice orb, live in-bubble STT streaming, side mic button, collapsible audio/VAD settings, and greeting-before-listening flow.
+## Stack
 
----
+| Component | Model | Runs On | Notes |
+|---|---|---|---|
+| **VAD** | `Silero VAD v5 ONNX` + 80 Hz HPF | CPU | `<0.2 ms` / frame, noise gating & barge-in |
+| **STT** | `IndicConformer-CTC ONNX` (`~129M`) | CPU | `0.048–0.083×` RTF (~12–21× faster than RT) |
+| **TTS** | `Piper Google Medium #4` @ `1.3×` | CPU | `~0.135×` RTF, gapless Web Audio API playback |
+| **LLM (Local)** | `himalaya-gemma4:e2b` (`Q4_K_M`, 16K ctx) | GPU | `~2.1 GB` VRAM, `40–50 tok/s`, `13/13` eval pass |
+| **LLM (API)** | `gemini-3.1-flash-lite` | Cloud | Switchable live from the top-left dropdown |
 
-## Phase 1 CPU STT Benchmark (AMD Ryzen 5 5600H, 7.4 GB RAM)
+## Folder Structure
 
-Tested on **13 real Nepali–English code-switched clips** (69.8 s total) from `nepglish-stt/nepglish-custom-stt-dataset`:
+```text
+├── voice_app/            # Real-time FastAPI + WebSocket voice agent & UI
+│   ├── models/           # silero_vad.onnx
+│   ├── static/           # ChatGPT-style voice UI (index.html)
+│   ├── server.py         # WebSocket orchestrator (VAD -> STT -> LLM -> TTS)
+│   ├── stt_engine.py     # IndicConformer-CTC ONNX wrapper
+│   ├── tts_engine.py     # Piper Google #4 @ 1.3x wrapper
+│   ├── vad_engine.py     # Silero VAD v5 + 80 Hz high-pass filter
+│   └── sundarharaicha_kb.py
+├── himalaya_eval/        # Qdrant RAG, tool-calling & hallucination eval suite
+├── stt_bench/            # Phase 1 CPU STT benchmarks & JSON results
+└── docs/                 # Hardware & LLM evaluation PDF reports
+```
 
-| Model | Params | Audio | RTF (CPU) | Speed vs RT | CER (dev) | WER (dev) |
-|---|---|---|---|---|---|---|
-| NepTrans v4 INT8 (`DontHash/neptrans-v4-ct2`) | ~1.55B | 16 kHz | 22.54× *(clip 1)* | 22.5× slower | 6.1% *(clip 1)* | 66.7% *(clip 1)* |
-| **IndicConformer-CTC ONNX** (`gam30/...`) | ~129M | **16 kHz** | **0.083×** | **12.0× faster** | **14.54%** | 55.48% |
-| **IndicConformer-CTC ONNX** (`gam30/...`) | ~129M | **8 kHz tel** | **0.134×** | **7.5× faster** | **14.99%** | 55.48% |
-| Nepali Streaming Conformer (`ampixa/rani-asr`, RNNT/TDT) | 121.2M | 16 kHz | 0.142× | 7.0× faster | 20.47% | **52.90%** |
-| Nepali Streaming Conformer (`ampixa/rani-asr`, RNNT/TDT) | 121.2M | 8 kHz tel | 0.123× | 8.1× faster | 20.33% | 56.77% |
-| Nepali Streaming Conformer (`ampixa/rani-asr`, CTC) | 121.2M | 16 kHz | 0.127× | 7.9× faster | 26.71% | 57.42% |
-| IndicWav2Vec + CTC (`sumanpaudel1997/...`) | 94.4M | 16 kHz | 0.196× | 5.1× faster | 19.58% | 63.87% |
+## Quick Setup
 
-See benchmark scripts and full JSON results in [`stt_bench/`](stt_bench/).
+```bash
+# 1. Install dependencies
+pip install -r requirements.txt
 
----
+# 2. Configure environment
+cp .env.example .env
+# Add GEMINI_API_KEY (optional if using local Ollama only)
 
-## Quick Start
+# 3. (Optional) Register local LLM in Ollama (requires Ollama >= 0.30.9)
+# Download himalaya_gemma_4_q4_k_m.gguf from:
+# https://huggingface.co/himalaya-ai/himalaya-gemma-4-e2b-it-gguf
+ollama create himalaya-gemma4:e2b -f himalaya_eval/Modelfile
+ollama serve
 
-1. **Install dependencies:**
-   ```bash
-   pip install -r requirements.txt
-   ```
-2. **Configure environment:**
-   Copy `.env.example` to `.env` and set your `GEMINI_API_KEY` (and optional `HF_TOKEN`).
-3. **Optional — local GPU LLM via Ollama:**
-   ```bash
-   ollama pull gemma4:e2b
-   ```
-4. **Run the server:**
-   ```bash
-   python -m uvicorn server:app --app-dir voice_app --host 127.0.0.1 --port 8000
-   ```
-5. Open **http://127.0.0.1:8000**, click the mic/orb, wait for the greeting, and speak.
+# 4. Run the voice agent
+python -m uvicorn server:app --app-dir voice_app --host 127.0.0.1 --port 8000
+```
 
-*(Note: `voice_app/sundarharaicha_kb.py` loads `services_extracted.json` from `D:\Ashok\_AI\work\Sundarharaichavoiceagent\Municipility-Service-Voice-Agent\data\services_extracted.json` — update `SERVICES_JSON_PATH` if running on another machine.)*
+Open **http://127.0.0.1:8000**, click the mic/orb, wait for the greeting to finish, and speak naturally in Nepali or Nepglish.
+
+## Reports & Evaluations
+
+- [`docs/Voice_Agent_Hardware_Guide_Nepal.pdf`](docs/Voice_Agent_Hardware_Guide_Nepal.pdf) — Compact production hardware options & live-verified Nepal prices.
+- [`docs/Himalaya_vs_Native_Gemma4_E2B_Report.pdf`](docs/Himalaya_vs_Native_Gemma4_E2B_Report.pdf) — `himalaya-gemma4:e2b` (16K ctx) vs native `gemma4:e2b` (`13/13` Qdrant RAG, tool calling, hallucination, and instruction-following results).

@@ -25,7 +25,7 @@ load_dotenv(ROOT_DIR / ".env")
 GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY", "").strip()
 GEMINI_MODEL = os.environ.get("GEMINI_MODEL", "gemini-3.1-flash-lite").strip()
 OLLAMA_URL = os.environ.get("OLLAMA_URL", "http://127.0.0.1:11434").strip().rstrip("/")
-OLLAMA_MODEL = os.environ.get("OLLAMA_MODEL", "gemma4:e2b").strip()
+OLLAMA_MODEL = os.environ.get("OLLAMA_MODEL", "himalaya-gemma4:e2b").strip()
 
 stt_model: IndicConformerONNX | None = None
 tts_model: LocalTTSEngine | None = None
@@ -41,8 +41,8 @@ async def lifespan(app: FastAPI):
     print("Loading IndicConformer-CTC ONNX on CPU ...")
     stt_model = IndicConformerONNX(cpu_threads=6)
     print(f"STT ready in {stt_model.load_time_s}s (sample_rate={stt_model.sample_rate})")
-    print("Loading 100% Local CPU TTS (Piper Chitwan + Piper Google + Kala v0.2) ...")
-    tts_model = LocalTTSEngine(default_voice="piper:chitwan")
+    print("Loading Optimized Local CPU TTS (Piper Google #4 @ 1.3x) ...")
+    tts_model = LocalTTSEngine(default_voice="piper:google:4")
     print(f"TTS ready in {tts_model.load_time_s}s ({len(tts_model.available_voices())} local voices)")
     _v = SileroVAD()
     print("Silero VAD v5 ONNX ready")
@@ -101,15 +101,15 @@ def _pop_tts_chunk(buf: str, is_first: bool = False) -> tuple[str | None, str]:
                 return chunk, s[i + 1 :]
 
     # 2. Clause boundary (comma / semicolon / colon) — fast start!
-    min_clause = 6 if is_first else 22
+    min_clause = 5 if is_first else 20
     for i, ch in enumerate(s):
         if ch in CLAUSE_END_CHARS and i + 1 >= min_clause:
             chunk = s[: i + 1].strip()
             return chunk, s[i + 1 :]
 
     # 3. Word boundary fallback when no punctuation arrives quickly
-    # First chunk triggers after just ~3-4 words (22 chars) for instant voice start!
-    max_chars = 22 if is_first else 62
+    # First chunk triggers after just ~2-3 words (16 chars) for minimum time-to-first-sound!
+    max_chars = 16 if is_first else 58
     if len(s) >= max_chars:
         cut = s.rfind(" ", 0, len(s) - 1)
         if cut >= min_clause:
@@ -124,7 +124,7 @@ async def stream_llm_reply(
     user_text: str,
     llm_provider: str = "gemini",
     tts_enabled: bool = True,
-    tts_voice: str = "piper:chitwan",
+    tts_voice: str = "piper:google:4",
 ):
     use_ollama = llm_provider == "ollama"
     if not use_ollama and not genai_client:
@@ -304,7 +304,7 @@ async def ws_voice(ws: WebSocket):
         "telephone_8k": False,
         "auto_send": True,
         "tts_enabled": True,
-        "tts_voice": "piper:chitwan",
+        "tts_voice": "piper:google:4",
         "silence_ms": 700,
         "vad_threshold": 0.58,
         "noise_floor_rms": 0.008,

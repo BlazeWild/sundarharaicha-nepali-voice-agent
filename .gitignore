@@ -10,12 +10,17 @@ __pycache__/
 .venv/
 venv/
 
-# Generated / large media & audio test fixtures
-*.mp4
+# Audio samples, recordings & downloaded model weights
+tts_samples/
 *.wav
+*.mp4
+*.gguf
+himalaya_eval/models/
+himalaya_eval/report.html
 stt_bench/test_audio/
 stt_bench/test_audio_8k/
 stt_bench/rani_streaming_meta/
+stt_bench/meta/
 
 # IDE / OS
 .vscode/

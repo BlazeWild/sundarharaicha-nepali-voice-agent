@@ -384,16 +384,12 @@
       <label><input type="checkbox" id="optTts" checked /> Voice Reply (TTS)</label>
       <label>Voice:
         <select id="optSpeaker">
-          <option value="piper:chitwan" selected>Piper Chitwan (Medium)</option>
-          <option value="piper:google:0">Piper Google #0</option>
-          <option value="piper:google:1">Piper Google #1</option>
-          <option value="piper:google:2">Piper Google #2</option>
-          <option value="piper:google:3">Piper Google #3</option>
-          <option value="piper:google:4">Piper Google #4</option>
-          <option value="piper:google:5">Piper Google #5</option>
-          <option value="kala:barsha">Kala — barsha (1.6h)</option>
-          <option value="kala:kala">Kala — kala (studio)</option>
-          <option value="kala:slr143_F">Kala — slr143_F</option>
+          <option value="piper:google:4" selected>Piper Google #4 (1.3×) ★</option>
+          <option value="piper:google:0">Piper Google #0 (1.3×)</option>
+          <option value="piper:google:1">Piper Google #1 (1.3×)</option>
+          <option value="piper:google:2">Piper Google #2 (1.3×)</option>
+          <option value="piper:google:3">Piper Google #3 (1.3×)</option>
+          <option value="piper:google:5">Piper Google #5 (1.3×)</option>
         </select>
       </label>
       <label><input type="checkbox" id="optPhone8k" /> 8 kHz Phone</label>
@@ -483,10 +479,6 @@
     let liveUserWrap = null;
     let liveUserBubble = null;
 
-    let ttsQueue = [];
-    let ttsPlaying = false;
-    let activeAudio = null;
-
     function setOrbState(state, label) {
       voiceOrb.className = 'orb' + (state ? ' ' + state : '');
       if (label) mStatus.textContent = label;
@@ -498,41 +490,82 @@
       errBanner.style.display = 'block';
     }
 
-    function stopTtsPlayback() {
-      ttsQueue = [];
-      ttsPlaying = false;
-      if (activeAudio) {
-        try { activeAudio.pause(); activeAudio.src = ''; } catch (_) {}
-        activeAudio = null;
+    // Ultra-low-latency gapless Web Audio API scheduler (eliminates <audio> element startup lag!)
+    let ttsCtx = null;
+    let ttsNextTime = 0;
+    let ttsSources = [];
+    let ttsPlaying = false;
+    let ttsDecodeChain = Promise.resolve();
+    let ttsGenId = 0;
+
+    function ensureTtsCtx() {
+      if (!ttsCtx || ttsCtx.state === 'closed') {
+        ttsCtx = new (window.AudioContext || window.webkitAudioContext)();
       }
+      if (ttsCtx.state === 'suspended') ttsCtx.resume().catch(() => {});
+      return ttsCtx;
+    }
+
+    function stopTtsPlayback() {
+      ttsGenId++;
+      ttsPlaying = false;
+      ttsNextTime = 0;
+      for (const src of ttsSources) {
+        try { src.onended = null; src.stop(); } catch (_) {}
+      }
+      ttsSources = [];
+    }
+
+    function b64ToArrayBuffer(b64) {
+      const bin = atob(b64);
+      const bytes = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      return bytes.buffer;
+    }
+
+    function playWavBuffer(b64, onAllDone = null) {
+      if (!b64) { if (onAllDone) onAllDone(); return; }
+      const myGen = ttsGenId;
+      const ctx = ensureTtsCtx();
+      const rawBuf = b64ToArrayBuffer(b64);
+
+      // Keep strict sequential order while decoding off the main thread
+      ttsDecodeChain = ttsDecodeChain.then(async () => {
+        if (myGen !== ttsGenId) return;
+        let audioBuf;
+        try {
+          audioBuf = await ctx.decodeAudioData(rawBuf);
+        } catch (_) {
+          if (onAllDone && myGen === ttsGenId) onAllDone();
+          return;
+        }
+        if (myGen !== ttsGenId) return;
+        const src = ctx.createBufferSource();
+        src.buffer = audioBuf;
+        src.connect(ctx.destination);
+        const now = ctx.currentTime;
+        const startAt = Math.max(now + 0.01, ttsNextTime);
+        ttsNextTime = startAt + audioBuf.duration;
+        ttsPlaying = true;
+        ttsSources.push(src);
+        if (!isIntroducing) setOrbState('speaking', 'Speaking...');
+        src.onended = () => {
+          ttsSources = ttsSources.filter(s => s !== src);
+          if (ttsSources.length === 0 && myGen === ttsGenId) {
+            ttsPlaying = false;
+            ttsNextTime = 0;
+            if (onAllDone) onAllDone();
+            else if (isListening) setOrbState('listening', 'Listening...');
+            else setOrbState('', 'Click mic to talk');
+          }
+        };
+        src.start(startAt);
+      });
     }
 
     function enqueueTts(wavB64) {
       if (!wavB64 || !optTts.checked) return;
-      const bin = atob(wavB64);
-      const bytes = new Uint8Array(bin.length);
-      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-      const url = URL.createObjectURL(new Blob([bytes], { type: 'audio/wav' }));
-      ttsQueue.push(url);
-      if (!ttsPlaying) playNextTts();
-    }
-
-    function playNextTts() {
-      if (ttsQueue.length === 0) {
-        ttsPlaying = false;
-        activeAudio = null;
-        if (isListening) setOrbState('listening', 'Listening...');
-        else setOrbState('', 'Click mic to talk');
-        return;
-      }
-      ttsPlaying = true;
-      setOrbState('speaking', 'Speaking...');
-      const url = ttsQueue.shift();
-      const audio = new Audio(url);
-      activeAudio = audio;
-      audio.onended = () => { URL.revokeObjectURL(url); if (activeAudio === audio) playNextTts(); };
-      audio.onerror = () => { URL.revokeObjectURL(url); if (activeAudio === audio) playNextTts(); };
-      audio.play().catch(() => { URL.revokeObjectURL(url); if (activeAudio === audio) playNextTts(); });
+      playWavBuffer(wavB64, null);
     }
 
     function sendConfig() {
@@ -599,21 +632,10 @@
           if (data.wav_b64 && optTts.checked) {
             mTts.textContent = `${data.tts_ms} ms (${data.rtf}×)`;
             setOrbState('speaking', 'Introducing...');
-            const bin = atob(data.wav_b64);
-            const bytes = new Uint8Array(bin.length);
-            for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-            const url = URL.createObjectURL(new Blob([bytes], { type: 'audio/wav' }));
-            const audio = new Audio(url);
-            activeAudio = audio;
-            const finishIntro = () => {
-              URL.revokeObjectURL(url);
-              if (activeAudio === audio) activeAudio = null;
+            playWavBuffer(data.wav_b64, () => {
               isIntroducing = false;
               startMic();
-            };
-            audio.onended = finishIntro;
-            audio.onerror = finishIntro;
-            audio.play().catch(finishIntro);
+            });
           } else {
             isIntroducing = false;
             startMic();
@@ -797,6 +819,8 @@
     }
 
     function toggleMic() {
+      // Unlock Web AudioContext on user gesture for instant zero-lag first TTS playback
+      ensureTtsCtx();
       // If anything is active (listening, introducing, speaking, or thinking), stop EVERYTHING immediately.
       if (isListening || isIntroducing || ttsPlaying || currentAiBody) {
         stopEverything();
