@@ -523,7 +523,7 @@
       return bytes.buffer;
     }
 
-    function playWavBuffer(b64, onAllDone = null) {
+    function playWavBuffer(b64, onAllDone = null, pauseMs = 0) {
       if (!b64) { if (onAllDone) onAllDone(); return; }
       const myGen = ttsGenId;
       const ctx = ensureTtsCtx();
@@ -545,7 +545,9 @@
         src.connect(ctx.destination);
         const now = ctx.currentTime;
         const startAt = Math.max(now + 0.01, ttsNextTime);
-        ttsNextTime = startAt + audioBuf.duration;
+        // Add natural punctuation-aware pause after full stop (420ms) or comma (180ms)
+        const pauseSec = Math.max(0, Number(pauseMs) || 0) / 1000.0;
+        ttsNextTime = startAt + audioBuf.duration + pauseSec;
         ttsPlaying = true;
         ttsSources.push(src);
         if (!isIntroducing) setOrbState('speaking', 'Speaking...');
@@ -563,9 +565,9 @@
       });
     }
 
-    function enqueueTts(wavB64) {
+    function enqueueTts(wavB64, pauseMs = 0) {
       if (!wavB64 || !optTts.checked) return;
-      playWavBuffer(wavB64, null);
+      playWavBuffer(wavB64, null, pauseMs);
     }
 
     function sendConfig() {
@@ -679,7 +681,7 @@
         } else if (data.type === 'tts_audio') {
           if (ignoreTurn) return;
           mTts.textContent = `${data.tts_ms} ms (${data.rtf}×)`;
-          enqueueTts(data.wav_b64);
+          enqueueTts(data.wav_b64, data.pause_ms || 0);
         } else if (data.type === 'final_transcript') {
           const meta = data.audio_s > 0 ? `${data.audio_s}s · ${data.stt_ms}ms (${data.rtf}× RTF)` : '';
           if (liveUserWrap && liveUserBubble) {

@@ -86,11 +86,12 @@ SENTENCE_END_CHARS = ("।", ".", "?", "!", "\n")
 CLAUSE_END_CHARS = (",", ";", ":")
 
 
-def _pop_tts_chunk(buf: str, is_first: bool = False) -> tuple[str | None, str]:
+def _pop_tts_chunk(buf: str, is_first: bool = False) -> tuple[str | None, int, str]:
     """
-    Aggressively extract a speakable chunk so TTS starts after just a few tokens:
-      - First chunk: split on sentence/clause punctuation (>=12 chars) or space after >=38 chars (~6 words).
-      - Later chunks: split on sentence end, clause end (>=24 chars), or space after >=68 chars (~11 words).
+    Extract a speakable chunk AND its natural trailing pause (ms) for human-like cadence:
+      - Sentence end (। . ? ! newline): 420 ms pause
+      - Clause end (, ; :):             180 ms pause
+      - Mid-sentence word split:          0 ms pause (seamless continuation)
     """
     s = buf
     # 1. Strong sentence boundary
@@ -98,14 +99,14 @@ def _pop_tts_chunk(buf: str, is_first: bool = False) -> tuple[str | None, str]:
         if ch in SENTENCE_END_CHARS:
             chunk = s[: i + 1].strip()
             if len(chunk) >= 2:
-                return chunk, s[i + 1 :]
+                return chunk, 420, s[i + 1 :]
 
-    # 2. Clause boundary (comma / semicolon / colon) — fast start!
+    # 2. Clause boundary (comma / semicolon / colon) — fast start + natural breath pause
     min_clause = 5 if is_first else 20
     for i, ch in enumerate(s):
         if ch in CLAUSE_END_CHARS and i + 1 >= min_clause:
             chunk = s[: i + 1].strip()
-            return chunk, s[i + 1 :]
+            return chunk, 180, s[i + 1 :]
 
     # 3. Word boundary fallback when no punctuation arrives quickly
     # First chunk triggers after just ~2-3 words (16 chars) for minimum time-to-first-sound!
@@ -113,9 +114,9 @@ def _pop_tts_chunk(buf: str, is_first: bool = False) -> tuple[str | None, str]:
     if len(s) >= max_chars:
         cut = s.rfind(" ", 0, len(s) - 1)
         if cut >= min_clause:
-            return s[:cut].strip(), s[cut + 1 :]
+            return s[:cut].strip(), 0, s[cut + 1 :]
 
-    return None, s
+    return None, 0, s
 
 
 async def stream_llm_reply(
@@ -151,9 +152,10 @@ async def stream_llm_reply(
     async def _tts_consumer():
         nonlocal tts_seq, first_tts_ms
         while True:
-            text_to_speak = await tts_q.get()
-            if text_to_speak is None:
+            item = await tts_q.get()
+            if item is None:
                 break
+            text_to_speak, pause_ms = item
             if not (tts_enabled and tts_model and text_to_speak.strip()):
                 continue
             tts_res = await asyncio.to_thread(tts_model.synthesize, text_to_speak, tts_voice)
@@ -166,6 +168,7 @@ async def stream_llm_reply(
                     "seq": tts_seq,
                     "text": tts_res["text"],
                     "wav_b64": tts_res["wav_b64"],
+                    "pause_ms": pause_ms,
                     "tts_ms": tts_res["tts_ms"],
                     "dur_s": tts_res["dur_s"],
                     "rtf": tts_res["rtf"],
@@ -253,13 +256,13 @@ async def stream_llm_reply(
                     "text": payload,
                     "ttft_ms": ttft_ms,
                 })
-                # Non-blocking: enqueue speakable phrase immediately after just a few tokens
+                # Non-blocking: enqueue speakable phrase immediately with punctuation-aware pause_ms
                 while True:
-                    chunk_txt, sent_buf = _pop_tts_chunk(sent_buf, is_first=not queued_any_tts)
+                    chunk_txt, pause_ms, sent_buf = _pop_tts_chunk(sent_buf, is_first=not queued_any_tts)
                     if not chunk_txt:
                         break
                     queued_any_tts = True
-                    await tts_q.put(chunk_txt)
+                    await tts_q.put((chunk_txt, pause_ms))
             elif kind == "err":
                 await ws.send_json({"type": "error", "message": payload})
                 break
@@ -269,7 +272,7 @@ async def stream_llm_reply(
         await worker_task
         reply_text = "".join(full_reply).strip()
         if sent_buf.strip():
-            await tts_q.put(sent_buf.strip())
+            await tts_q.put((sent_buf.strip(), 420))
         await tts_q.put(None)
         await tts_task
 
