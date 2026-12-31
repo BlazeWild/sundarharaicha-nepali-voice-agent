@@ -353,8 +353,8 @@
   <div class="voice-stage">
     <div class="stage-left">
       <select id="llmSelect" class="llm-select" title="Switch LLM backend live">
-        <option value="gemini" selected>Gemini 3.1 Flash Lite (API)</option>
-        <option value="ollama">Gemma 4 E2B (Local GPU)</option>
+        <option value="ollama" selected>himalaya-gemma4:e2b (Local GPU)</option>
+        <option value="gemini">gemini-3.1-flash-lite (API)</option>
       </select>
     </div>
 
@@ -624,8 +624,8 @@
       ws.onmessage = (ev) => {
         const data = JSON.parse(ev.data);
         if (data.type === 'ready') {
-          if (data.llm_model) llmSelect.options[0].text = `${data.llm_model} (API)`;
-          if (data.ollama_model) llmSelect.options[1].text = `${data.ollama_model} (Local GPU)`;
+          if (data.ollama_model) llmSelect.options[0].text = `${data.ollama_model} (Local GPU)`;
+          if (data.llm_model) llmSelect.options[1].text = `${data.llm_model} (API)`;
         } else if (data.type === 'greeting_audio') {
           if (ignoreTurn) { ignoreTurn = false; return; }
           hasGreeted = true;

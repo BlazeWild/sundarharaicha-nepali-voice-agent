@@ -134,7 +134,7 @@ async def stream_llm_reply(
     ws: WebSocket,
     history: list[types.Content],
     user_text: str,
-    llm_provider: str = "gemini",
+    llm_provider: str = "ollama",
     tts_enabled: bool = True,
     tts_voice: str = "piper:google:4",
 ):
@@ -314,7 +314,7 @@ async def ws_voice(ws: WebSocket):
     hpf = HighPassFilter(cutoff_hz=80.0, sr=sr)
 
     cfg = {
-        "llm_provider": "gemini",
+        "llm_provider": "ollama",
         "telephone_8k": False,
         "auto_send": True,
         "tts_enabled": True,
